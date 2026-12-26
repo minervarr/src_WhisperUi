@@ -7,9 +7,9 @@
 [submodule "assets/fonts"]
 	path = assets/fonts
 	url = https://github.com/minervarr/assets-fonts
-[submodule "first_party/audio_engine"]
-	path = first_party/audio_engine
+[submodule "first_party/src_AudioEngine"]
+	path = first_party/src_AudioEngine
 	url = https://github.com/minervarr/src_AudioEngine.git
-[submodule "android"]
-	path = android
-	url = https://github.com/minervarr/src_android_WhisperUi.git
+[submodule "first_party/src_VkCanvasLbLaw"]
+	path = first_party/src_VkCanvasLbLaw
+	url = https://github.com/minervarr/src_VkCanvasLbLaw.git

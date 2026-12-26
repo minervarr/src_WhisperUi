@@ -69,9 +69,13 @@ audio_engine.log
 .DS_Store
 Thumbs.db
 
-# Android shaders are generated into the asset folder by android/CMakeLists.txt (slangc); never versioned.
-android/app/src/main/assets/shaders/
-
 # Secrets: never versioned (the original has no signing config; release APKs are unsigned)
 *.jks
 keystore.properties
+
+# clangd-ready: compilation database links, cache and workspace config (never versioned)
+compile_commands.json
+.cache/
+.clangd
+__pycache__/
+*.pyc

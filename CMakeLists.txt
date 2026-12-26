@@ -1,13 +1,27 @@
 cmake_minimum_required(VERSION 3.22)
 project(whisper_destilado LANGUAGES C CXX)
 
-# ---- Shared first-party libraries (T30): ONE checkout of each, next to the apps, never a per-app copy.
-# They are SIBLING repositories of this one (src_VkCanvasLbLaw, src_VulkanFontEngine, src_VkCompute).
-# Override any of them with -DVK_CANVAS_DIR=... -DFONT_ENGINE_DIR=... -DVKC_DIR=...
+# ---- First-party GUI framework: src_VkCanvasLbLaw, bundled as the submodule first_party/src_VkCanvasLbLaw
+# (git submodule update --init --recursive: it bundles src_VulkanFontEngine itself, so there is one copy).
+# Without the submodule the SIBLING checkouts next to this repository are used. Override any of them with
+# -DVK_CANVAS_DIR=... -DFONT_ENGINE_DIR=...   (the optional compute library: -DVKC_DIR=...)
 get_filename_component(MINERVARR_ROOT "${CMAKE_CURRENT_LIST_DIR}/.." ABSOLUTE)
-set(VK_CANVAS_DIR   "${MINERVARR_ROOT}/src_VkCanvasLbLaw"    CACHE PATH "src_VkCanvasLbLaw checkout (shared)")
-set(FONT_ENGINE_DIR "${MINERVARR_ROOT}/src_VulkanFontEngine" CACHE PATH "src_VulkanFontEngine checkout (shared)")
+if (EXISTS "${CMAKE_CURRENT_LIST_DIR}/first_party/src_VkCanvasLbLaw/CMakeLists.txt")
+    set(_wui_vkc "${CMAKE_CURRENT_LIST_DIR}/first_party/src_VkCanvasLbLaw")
+else()
+    set(_wui_vkc "${MINERVARR_ROOT}/src_VkCanvasLbLaw")
+endif()
+if (EXISTS "${_wui_vkc}/src_VulkanFontEngine/CMakeLists.txt")
+    set(_wui_font "${_wui_vkc}/src_VulkanFontEngine")
+else()
+    set(_wui_font "${MINERVARR_ROOT}/src_VulkanFontEngine")
+endif()
+set(VK_CANVAS_DIR   "${_wui_vkc}"  CACHE PATH "src_VkCanvasLbLaw checkout (submodule first_party/src_VkCanvasLbLaw)")
+set(FONT_ENGINE_DIR "${_wui_font}" CACHE PATH "src_VulkanFontEngine checkout (bundled by the canvas submodule)")
 set(VKC_DIR         "${MINERVARR_ROOT}/src_VkCompute"        CACHE PATH "src_VkCompute checkout (shared, optional)")
+# Host tool that bakes the minimum readable text size: test_VulkanFontEngine/tools/min_text_size (developer repo of the
+# font engine; its freetype submodule must be initialised).
+set(FONT_ENGINE_TEST_DIR "${MINERVARR_ROOT}/test_VulkanFontEngine" CACHE PATH "test_VulkanFontEngine checkout (min_text_size tool)")
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -109,13 +123,13 @@ set(WITH_OPENMP    OFF CACHE BOOL "Build soxr with OpenMP" FORCE)
 add_subdirectory(third_party/soxr)
 
 # -----------------------------------------------------------------------------
-# first_party/audio_engine — capture backends
+# first_party/src_AudioEngine — capture backends
 # -----------------------------------------------------------------------------
 # The engine's desktop build is its root CMakeLists.txt (scripts/<os> are now
 # thin launchers). We only want the capture backends, not the FLAC/MP3/DSD
 # decoders (the smoke-test tools now live in test_AudioEngine).
 set(AUDIO_ENGINE_BUILD_DECODERS OFF CACHE BOOL "" FORCE)
-add_subdirectory(first_party/audio_engine ae_engine)
+add_subdirectory(first_party/src_AudioEngine ae_engine)
 
 # -----------------------------------------------------------------------------
 # whisper_core — portable app core (zero UI deps)
@@ -284,10 +298,16 @@ endif()
 # -----------------------------------------------------------------------------
 
 # -----------------------------------------------------------------------------
-# cli — headless end-to-end proof
+# The headless CLI (whisper_destilado_cli) is a developer tool: it lives in
+# test_WhisperUi/cli and links whisper_core from here.
 # -----------------------------------------------------------------------------
-add_executable(whisper_destilado_cli cli/main.cpp)
-target_link_libraries(whisper_destilado_cli PRIVATE whisper_core)
+
+# WHISPER_BUILD_GUI=OFF builds only whisper_core (the portable core: capture,
+# model loading, transcription). The desktop GUI part below needs the sibling
+# engines src_VkCanvasLbLaw / src_VulkanFontEngine; a platform repo or a test
+# that only needs the core can switch it off.
+option(WHISPER_BUILD_GUI "Build the vk_canvas GUI (whisper_gui_lib, whisper_destilado)" ON)
+if (WHISPER_BUILD_GUI)
 
 # -----------------------------------------------------------------------------
 # gui — vk_canvas app (Wayland on Linux, Win32 on Windows)
@@ -298,13 +318,17 @@ if (NOT WIN32 AND NOT DEFINED CACHE{VCE_SLANGC} AND EXISTS /opt/shader-slang/bin
     set(VCE_SLANGC /opt/shader-slang/bin/slangc CACHE FILEPATH "slangc")
 endif()
 
-# The font engine is its own repository (a sibling submodule of vk_canvas, no
-# longer nested in it). One variable tells vk_canvas where it is.
-add_subdirectory(${VK_CANVAS_DIR}/core vk_canvas_core)
+# The canvas engine (its root CMakeLists builds vk_canvas_engine/text/ui and the bundled font engine).
+add_subdirectory(${VK_CANVAS_DIR} vk_canvas_build)
 
 # -----------------------------------------------------------------------------
-# app_shell — the Host/AppView seam and its platform hosts. Must come before
-# the gui executable: gui/app.{h,cpp} include app_shell's headers and link it.
+# app_shell — the Host/AppView seam. Must come before the gui executable:
+# gui/app.{h,cpp} include app_shell's headers and link it. The OS hosts and the
+# window-system back-end (Wayland / Win32) are platform glue, NOT part of the
+# canvas repository any more: working copies live in test_VkCanvasLbLaw/glue
+# (recipes in doc_VkCanvasLbLaw). A future src_linux_WhisperUi /
+# src_windows_WhisperUi keeps its own copy and sets WHISPER_LINUX_GLUE_DIR /
+# WHISPER_WIN_GLUE_DIR.
 # -----------------------------------------------------------------------------
 # The names this application tells its shell (preserve the existing window
 # class, app_id and title; APP_SHELL_APP_NAME names the log file and Android
@@ -315,6 +339,11 @@ set(APP_SHELL_WIN_CLASS     "WhisperDestiladoMain" CACHE STRING "" FORCE)
 set(APP_SHELL_WINDOW_TITLE  "whisper_destilado"   CACHE STRING "" FORCE)
 set(APP_SHELL_APP_ID        "whisper_destilado"   CACHE STRING "" FORCE)
 add_subdirectory(${VK_CANVAS_DIR}/app_shell app_shell_build)
+
+set(WHISPER_LINUX_GLUE_DIR "${MINERVARR_ROOT}/test_VkCanvasLbLaw/glue/linux" CACHE PATH
+    "Wayland glue of the canvas engine (glue/linux of test_VkCanvasLbLaw)")
+set(WHISPER_WIN_GLUE_DIR "${MINERVARR_ROOT}/test_VkCanvasLbLaw/glue/windows" CACHE PATH
+    "Win32 glue of the canvas engine (glue/windows of test_VkCanvasLbLaw)")
 
 # The build-time text-size floor generator needs OUR font list (it bakes the
 # worst case across the faces the app actually loads).
@@ -340,6 +369,8 @@ vce_compile_slang(gui_text_shaders
     ${FONT_ENGINE_DIR}/shaders_src
     text_vert
     text_frag
+    glyph_area
+    glyph_resolve
 )
 # tiling and coverage are compute shaders; Slang cannot infer the stage from
 # their signature, so they need the explicit-stage helper.
@@ -362,13 +393,17 @@ vce_compile_slang(gui_shaders
 )
 
 if (WIN32)
+    # Windows resource script + manifest are platform glue (not essential): they live in the
+    # developer repo until a src_windows_WhisperUi exists. Override with -DWHISPER_WIN_RESOURCE_DIR=...
+    set(WHISPER_WIN_RESOURCE_DIR "${MINERVARR_ROOT}/test_WhisperUi/windows/resources" CACHE PATH
+        "Directory with app.rc and app.manifest (Windows only)")
+    add_subdirectory(${WHISPER_WIN_GLUE_DIR}/host app_shell_win32_build)
     set(_gui_host_sources
-        ${VK_CANVAS_DIR}/platform/windows/win32_platform.cc
-        resources/app.rc)
+        ${WHISPER_WIN_GLUE_DIR}/win32_platform.cc
+        ${WHISPER_WIN_RESOURCE_DIR}/app.rc)
 else()
-    add_subdirectory(${VK_CANVAS_DIR}/platform/linux vk_canvas_wayland)
-    set(_gui_host_sources
-        ${VK_CANVAS_DIR}/platform/linux/wayland_platform.cc)
+    add_subdirectory(${WHISPER_LINUX_GLUE_DIR} vk_canvas_linux_build)
+    set(_gui_host_sources)
 endif()
 
 # Shared GUI drawing code — the pure views/controller/fonts, no window, no
@@ -394,7 +429,7 @@ target_link_libraries(whisper_destilado PRIVATE whisper_gui_lib)
 
 if (WIN32)
     target_include_directories(whisper_destilado PRIVATE
-        ${VK_CANVAS_DIR}/platform/windows)
+        ${WHISPER_WIN_GLUE_DIR})
     target_link_libraries(whisper_destilado PRIVATE
         app_shell app_shell_win32 user32)
     if (MSVC)
@@ -416,6 +451,8 @@ add_custom_command(TARGET whisper_destilado POST_BUILD
         ${CMAKE_BINARY_DIR}/assets/fonts/
 )
 
+endif() # WHISPER_BUILD_GUI
+
 # -----------------------------------------------------------------------------
 # Embed builds: every first-party target must use the large code model.
 # With the default small code model, PC-relative references from our own
@@ -432,8 +469,7 @@ add_custom_command(TARGET whisper_destilado POST_BUILD
 #      to its text, within the ±2 GB range.
 # -----------------------------------------------------------------------------
 if (WHISPER_EMBED_MODEL)
-    foreach(_tgt whisper_core whisper_destilado_cli
-                 whisper_gui_lib whisper_destilado)
+    foreach(_tgt whisper_core whisper_gui_lib whisper_destilado)
         if (TARGET ${_tgt})
             if (NOT APPLE AND (CMAKE_SYSTEM_PROCESSOR MATCHES "x86_64|AMD64"
                                OR CMAKE_SYSTEM_PROCESSOR MATCHES "aarch64|arm64"))
@@ -441,7 +477,7 @@ if (WHISPER_EMBED_MODEL)
             endif()
         endif()
     endforeach()
-    foreach(_exe whisper_destilado_cli whisper_destilado)
+    foreach(_exe whisper_destilado)
         if (TARGET ${_exe})
             target_link_options(${_exe} PRIVATE "-Wl,-T,${_embed_ld}")
         endif()

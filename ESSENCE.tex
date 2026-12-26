@@ -1,0 +1,43 @@
+% SPDX-License-Identifier: AGPL-3.0-or-later
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}\usepackage{lmodern}\usepackage[margin=2cm]{geometry}\usepackage{enumitem}
+\newcommand{\code}[1]{\texttt{#1}}
+\title{ESSENCE of \code{src\_WhisperUi}}\author{Doc\_WhisperUi}\date{2026-12-26}
+\begin{document}\maketitle
+
+\section*{What it is}
+WhisperUi (binary name \code{whisper\_destilado}) is a speech-to-text application: it records from a microphone or a USB DAC, or reads an audio file, resamples it, runs a whisper.cpp model (Vulkan on desktop, CPU on Android) and writes the transcript. This repository is the essential code, identical on every platform.
+
+\section*{What is inside}
+\begin{itemize}[nosep]
+\item \code{core/}: portable application core, zero UI dependencies (library target \code{whisper\_core}): settings, model loader (including the optional embedded model), GPU device list, transcription, confidence, output formats and paths, languages, event queue, and the capture backends (\code{core/audio/}: ALSA, JACK, direct USB, WASAPI, AAudio, file reader, sample conversion). This \code{core/} is a module of the application, not a wrapper around the repository.
+\item \code{gui/}: the shared graphical interface (views, controller, fonts, \code{App}), drawn with the \code{vk\_canvas} engine; the same on desktop and phone (default of the philosophy for GUI applications). \code{gui/main.cc} is the desktop \code{app\_shell\_main}.
+\item \code{CMakeLists.txt}: builds \code{whisper\_core} and (option \code{WHISPER\_BUILD\_GUI}, default ON) \code{whisper\_gui\_lib} and the desktop executable \code{whisper\_destilado}. It configures standalone.
+\item \code{cmake/}: templates used by \code{WHISPER\_EMBED\_MODEL} (bake a model into the binary).
+\item \code{LICENSE}, this file.
+\end{itemize}
+
+\section*{Bundled libraries (submodules, named like their repositories)}
+\begin{itemize}[nosep]
+\item \code{third\_party/whisper.cpp}, \code{third\_party/soxr}: the inference engine and the resampler (external projects, upstream names kept). \code{third\_party/dr\_libs} is a tracked single-header copy.
+\item \code{assets/fonts}: shared font collection (only \code{NewCM10-Book.otf} is used).
+\item \code{first\_party/src\_AudioEngine}: capture back-ends (\code{ae\_alsa}, \code{ae\_jack}, \code{ae\_usb}); built with \code{AUDIO\_ENGINE\_BUILD\_DECODERS=OFF}.
+\end{itemize}
+Not bundled yet (siblings, overridable with \code{-DVK\_CANVAS\_DIR}, \code{-DFONT\_ENGINE\_DIR}, \code{-DVKC\_DIR}): \code{src\_VkCanvasLbLaw}, \code{src\_VulkanFontEngine}, \code{src\_VkCompute}. They become submodules when those libraries finish their own refactor.
+
+\section*{Deliberately NOT inside, and why}
+\begin{itemize}[nosep]
+\item The headless CLI \code{whisper\_destilado\_cli}, the Linux and Windows build scripts, the Windows resource script and manifest, the Arch packaging, the unit tests and the UI snapshot tool: developer or per-platform material, now in \code{test\_WhisperUi}.
+\item The Android entry point, Gradle project, Java activity and the Android build script: \code{src\_android\_WhisperUi}, which contains this repository as a submodule.
+\item Documentation: \code{doc\_WhisperUi}. Whisper model weights are never versioned.
+\end{itemize}
+
+\section*{What each platform repository must provide}
+\begin{itemize}[nosep]
+\item Android (\code{src\_android\_WhisperUi}, exists): \code{src/main.cc} native-activity entry, Gradle/AGP project with \code{AppShellActivity}, a \code{CMakeLists.txt} that re-declares \code{whisper\_core} with the NDK AAudio back-end, builds \code{whisper\_gui\_lib} and the shared library, compiles the shaders, and obtains \code{ui\_min\_text\_size.gen.h} (it builds \code{test\_VulkanFontEngine/tools/min\_text\_size} with the host compiler; cache variable \code{FONT\_ENGINE\_TEST\_DIR}).
+\item Linux and Windows: none exists (no public application yet). Until then \code{test\_WhisperUi} builds the desktop executable (Wayland host from \code{src\_VkCanvasLbLaw}, Win32 host plus \code{app.rc}).
+\end{itemize}
+
+\section*{How another application embeds it}
+Add it as a submodule, \code{add\_subdirectory(src\_WhisperUi)}, link \code{whisper\_core} for transcription only (set \code{WHISPER\_BUILD\_GUI=OFF} to skip the GUI and its sibling engines), or also \code{whisper\_gui\_lib} to reuse the views. Needs its submodules initialised recursively.
+\end{document}
