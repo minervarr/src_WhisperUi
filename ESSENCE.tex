@@ -23,7 +23,7 @@ WhisperUi (binary name \code{whisper\_destilado}) is a speech-to-text applicatio
 \item \code{assets/fonts}: shared font collection (only \code{NewCM10-Book.otf} is used).
 \item \code{first\_party/src\_AudioEngine}: capture back-ends (\code{ae\_alsa}, \code{ae\_jack}, \code{ae\_usb}); built with \code{AUDIO\_ENGINE\_BUILD\_DECODERS=OFF}.
 \end{itemize}
-Not bundled yet (siblings, overridable with \code{-DVK\_CANVAS\_DIR}, \code{-DFONT\_ENGINE\_DIR}, \code{-DVKC\_DIR}): \code{src\_VkCanvasLbLaw}, \code{src\_VulkanFontEngine}, \code{src\_VkCompute}. They become submodules when those libraries finish their own refactor.
+Not bundled yet (siblings, overridable with \code{-DVK\_CANVAS\_DIR}, \code{-DFONT\_ENGINE\_DIR}, \code{-DVKC\_DIR}): \code{src\_VulkanCanvas}, \code{src\_VulkanFontEngine}, \code{src\_VulkanCompute}. They become submodules when those libraries finish their own refactor.
 
 \section*{Deliberately NOT inside, and why}
 \begin{itemize}[nosep]
@@ -35,7 +35,7 @@ Not bundled yet (siblings, overridable with \code{-DVK\_CANVAS\_DIR}, \code{-DFO
 \section*{What each platform repository must provide}
 \begin{itemize}[nosep]
 \item Android (\code{src\_android\_WhisperUi}, exists): \code{src/main.cc} native-activity entry, Gradle/AGP project with \code{AppShellActivity}, a \code{CMakeLists.txt} that re-declares \code{whisper\_core} with the NDK AAudio back-end, builds \code{whisper\_gui\_lib} and the shared library, compiles the shaders, and obtains \code{ui\_min\_text\_size.gen.h} (it builds \code{test\_VulkanFontEngine/tools/min\_text\_size} with the host compiler; cache variable \code{FONT\_ENGINE\_TEST\_DIR}).
-\item Linux and Windows: none exists (no public application yet). Until then \code{test\_WhisperUi} builds the desktop executable (Wayland host from \code{src\_VkCanvasLbLaw}, Win32 host plus \code{app.rc}).
+\item Linux and Windows: none exists (no public application yet). Until then \code{test\_WhisperUi} builds the desktop executable (Wayland host from \code{src\_VulkanCanvas}, Win32 host plus \code{app.rc}).
 \end{itemize}
 
 \section*{How another application embeds it}

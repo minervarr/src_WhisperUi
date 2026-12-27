@@ -10,6 +10,6 @@
 [submodule "first_party/src_AudioEngine"]
 	path = first_party/src_AudioEngine
 	url = https://github.com/minervarr/src_AudioEngine.git
-[submodule "first_party/src_VkCanvasLbLaw"]
-	path = first_party/src_VkCanvasLbLaw
-	url = https://github.com/minervarr/src_VkCanvasLbLaw.git
+[submodule "first_party/src_VulkanCanvas"]
+	path = first_party/src_VulkanCanvas
+	url = https://github.com/minervarr/src_VulkanCanvas.git

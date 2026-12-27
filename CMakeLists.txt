@@ -1,24 +1,24 @@
 cmake_minimum_required(VERSION 3.22)
 project(whisper_destilado LANGUAGES C CXX)
 
-# ---- First-party GUI framework: src_VkCanvasLbLaw, bundled as the submodule first_party/src_VkCanvasLbLaw
+# ---- First-party GUI framework: src_VulkanCanvas, bundled as the submodule first_party/src_VulkanCanvas
 # (git submodule update --init --recursive: it bundles src_VulkanFontEngine itself, so there is one copy).
 # Without the submodule the SIBLING checkouts next to this repository are used. Override any of them with
 # -DVK_CANVAS_DIR=... -DFONT_ENGINE_DIR=...   (the optional compute library: -DVKC_DIR=...)
 get_filename_component(MINERVARR_ROOT "${CMAKE_CURRENT_LIST_DIR}/.." ABSOLUTE)
-if (EXISTS "${CMAKE_CURRENT_LIST_DIR}/first_party/src_VkCanvasLbLaw/CMakeLists.txt")
-    set(_wui_vkc "${CMAKE_CURRENT_LIST_DIR}/first_party/src_VkCanvasLbLaw")
+if (EXISTS "${CMAKE_CURRENT_LIST_DIR}/first_party/src_VulkanCanvas/CMakeLists.txt")
+    set(_wui_vkc "${CMAKE_CURRENT_LIST_DIR}/first_party/src_VulkanCanvas")
 else()
-    set(_wui_vkc "${MINERVARR_ROOT}/src_VkCanvasLbLaw")
+    set(_wui_vkc "${MINERVARR_ROOT}/src_VulkanCanvas")
 endif()
 if (EXISTS "${_wui_vkc}/src_VulkanFontEngine/CMakeLists.txt")
     set(_wui_font "${_wui_vkc}/src_VulkanFontEngine")
 else()
     set(_wui_font "${MINERVARR_ROOT}/src_VulkanFontEngine")
 endif()
-set(VK_CANVAS_DIR   "${_wui_vkc}"  CACHE PATH "src_VkCanvasLbLaw checkout (submodule first_party/src_VkCanvasLbLaw)")
+set(VK_CANVAS_DIR   "${_wui_vkc}"  CACHE PATH "src_VulkanCanvas checkout (submodule first_party/src_VulkanCanvas)")
 set(FONT_ENGINE_DIR "${_wui_font}" CACHE PATH "src_VulkanFontEngine checkout (bundled by the canvas submodule)")
-set(VKC_DIR         "${MINERVARR_ROOT}/src_VkCompute"        CACHE PATH "src_VkCompute checkout (shared, optional)")
+set(VKC_DIR         "${MINERVARR_ROOT}/src_VulkanCompute"        CACHE PATH "src_VulkanCompute checkout (shared, optional)")
 # Host tool that bakes the minimum readable text size: test_VulkanFontEngine/tools/min_text_size (developer repo of the
 # font engine; its freetype submodule must be initialised).
 set(FONT_ENGINE_TEST_DIR "${MINERVARR_ROOT}/test_VulkanFontEngine" CACHE PATH "test_VulkanFontEngine checkout (min_text_size tool)")
@@ -304,7 +304,7 @@ endif()
 
 # WHISPER_BUILD_GUI=OFF builds only whisper_core (the portable core: capture,
 # model loading, transcription). The desktop GUI part below needs the sibling
-# engines src_VkCanvasLbLaw / src_VulkanFontEngine; a platform repo or a test
+# engines src_VulkanCanvas / src_VulkanFontEngine; a platform repo or a test
 # that only needs the core can switch it off.
 option(WHISPER_BUILD_GUI "Build the vk_canvas GUI (whisper_gui_lib, whisper_destilado)" ON)
 if (WHISPER_BUILD_GUI)
@@ -325,8 +325,8 @@ add_subdirectory(${VK_CANVAS_DIR} vk_canvas_build)
 # app_shell — the Host/AppView seam. Must come before the gui executable:
 # gui/app.{h,cpp} include app_shell's headers and link it. The OS hosts and the
 # window-system back-end (Wayland / Win32) are platform glue, NOT part of the
-# canvas repository any more: working copies live in test_VkCanvasLbLaw/glue
-# (recipes in doc_VkCanvasLbLaw). A future src_linux_WhisperUi /
+# canvas repository any more: working copies live in test_VulkanCanvas/glue
+# (recipes in doc_VulkanCanvas). A future src_linux_WhisperUi /
 # src_windows_WhisperUi keeps its own copy and sets WHISPER_LINUX_GLUE_DIR /
 # WHISPER_WIN_GLUE_DIR.
 # -----------------------------------------------------------------------------
@@ -340,10 +340,10 @@ set(APP_SHELL_WINDOW_TITLE  "whisper_destilado"   CACHE STRING "" FORCE)
 set(APP_SHELL_APP_ID        "whisper_destilado"   CACHE STRING "" FORCE)
 add_subdirectory(${VK_CANVAS_DIR}/app_shell app_shell_build)
 
-set(WHISPER_LINUX_GLUE_DIR "${MINERVARR_ROOT}/test_VkCanvasLbLaw/glue/linux" CACHE PATH
-    "Wayland glue of the canvas engine (glue/linux of test_VkCanvasLbLaw)")
-set(WHISPER_WIN_GLUE_DIR "${MINERVARR_ROOT}/test_VkCanvasLbLaw/glue/windows" CACHE PATH
-    "Win32 glue of the canvas engine (glue/windows of test_VkCanvasLbLaw)")
+set(WHISPER_LINUX_GLUE_DIR "${MINERVARR_ROOT}/test_VulkanCanvas/glue/linux" CACHE PATH
+    "Wayland glue of the canvas engine (glue/linux of test_VulkanCanvas)")
+set(WHISPER_WIN_GLUE_DIR "${MINERVARR_ROOT}/test_VulkanCanvas/glue/windows" CACHE PATH
+    "Win32 glue of the canvas engine (glue/windows of test_VulkanCanvas)")
 
 # The build-time text-size floor generator needs OUR font list (it bakes the
 # worst case across the faces the app actually loads).
