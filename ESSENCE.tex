@@ -10,10 +10,11 @@ WhisperUi (binary name \code{whisper\_destilado}) is a speech-to-text applicatio
 
 \section*{What is inside}
 \begin{itemize}[nosep]
-\item \code{core/}: portable application core, zero UI dependencies (library target \code{whisper\_core}): settings, model loader (including the optional embedded model), GPU device list, transcription, confidence, output formats and paths, languages, event queue, and the capture backends (\code{core/audio/}: ALSA, JACK, direct USB, WASAPI, AAudio, file reader, sample conversion). This \code{core/} is a module of the application, not a wrapper around the repository.
-\item \code{gui/}: the shared graphical interface (views, controller, fonts, \code{App}), drawn with the \code{vk\_canvas} engine; the same on desktop and phone (default of the philosophy for GUI applications). \code{gui/main.cc} is the desktop \code{app\_shell\_main}.
-\item \code{CMakeLists.txt}: builds \code{whisper\_core} and (option \code{WHISPER\_BUILD\_GUI}, default ON) \code{whisper\_gui\_lib} and the desktop executable \code{whisper\_destilado}. It configures standalone.
-\item \code{cmake/}: templates used by \code{WHISPER\_EMBED\_MODEL} (bake a model into the binary).
+\item \code{core/}: portable application core, no UI (\code{whisper\_core}): settings, model loader, GPU device list, transcription, confidence, output formats and paths, languages, event queue, file reader, sample conversion and direct USB capture (libusb, desktop).
+\item \code{core/audio/capture\_backends.h}: the seam. A platform repository implements \code{platform\_devices()} and \code{platform\_capture()} and adds its operating-system capture backends to \code{whisper\_core}.
+\item \code{gui/}: the shared interface (views, controller, fonts, \code{App}), the same on desktop and phone (\code{whisper\_gui\_lib}).
+\item \code{CMakeLists.txt}: builds the two libraries and configures standalone. It builds no program.
+\item \code{cmake/}: templates used by the embedded-model option of the desktop builds.
 \item \code{LICENSE}, this file.
 \end{itemize}
 
@@ -27,17 +28,12 @@ Not bundled yet (siblings, overridable with \code{-DVK\_CANVAS\_DIR}, \code{-DFO
 
 \section*{Deliberately NOT inside, and why}
 \begin{itemize}[nosep]
-\item The headless CLI \code{whisper\_destilado\_cli}, the Linux and Windows build scripts, the Windows resource script and manifest, the Arch packaging, the unit tests and the UI snapshot tool: developer or per-platform material, now in \code{test\_WhisperUi}.
-\item The Android entry point, Gradle project, Java activity and the Android build script: \code{src\_android\_WhisperUi}, which contains this repository as a submodule.
-\item Documentation: \code{doc\_WhisperUi}. Whisper model weights are never versioned.
+\item Entry points, window system, shader output, ALSA and JACK capture, packaging: \code{src\_linux\_WhisperUi}.
+\item Android entry point, AAudio capture, Gradle and Java: \code{src\_android\_WhisperUi}.
+\item Windows: no application yet. WASAPI code in \code{test\_WhisperUi/windows}, steps in \code{doc\_WhisperUi/WINDOWS\_RECIPE.tex}.
+\item The command-line program, unit tests and UI snapshot tool: \code{test\_WhisperUi}. Documentation: \code{doc\_WhisperUi}. Model weights are never versioned.
 \end{itemize}
 
-\section*{What each platform repository must provide}
-\begin{itemize}[nosep]
-\item Android (\code{src\_android\_WhisperUi}, exists): \code{src/main.cc} native-activity entry, Gradle/AGP project with \code{AppShellActivity}, a \code{CMakeLists.txt} that re-declares \code{whisper\_core} with the NDK AAudio back-end, builds \code{whisper\_gui\_lib} and the shared library, compiles the shaders, and obtains \code{ui\_min\_text\_size.gen.h} (it builds \code{test\_VulkanFontEngine/tools/min\_text\_size} with the host compiler; cache variable \code{FONT\_ENGINE\_TEST\_DIR}).
-\item Linux and Windows: none exists (no public application yet). Until then \code{test\_WhisperUi} builds the desktop executable (Wayland host from \code{src\_VulkanCanvas}, Win32 host plus \code{app.rc}).
-\end{itemize}
-
-\section*{How another application embeds it}
-Add it as a submodule, \code{add\_subdirectory(src\_WhisperUi)}, link \code{whisper\_core} for transcription only (set \code{WHISPER\_BUILD\_GUI=OFF} to skip the GUI and its sibling engines), or also \code{whisper\_gui\_lib} to reuse the views. Needs its submodules initialised recursively.
+\section*{How another application uses it}
+\code{add\_subdirectory(src\_WhisperUi)}, add its capture backends and the two seam functions to \code{whisper\_core}, link \code{whisper\_core} or \code{whisper\_gui\_lib}.
 \end{document}

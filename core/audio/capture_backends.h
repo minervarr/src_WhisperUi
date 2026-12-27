@@ -33,5 +33,9 @@ std::vector<CaptureDeviceInfo>  enumerate_wasapi();
 std::unique_ptr<CaptureBackend> make_wasapi(const std::string & device_id);
 #endif
 
+// The seam every platform repository implements (one file): which devices exist and how to open one.
+std::vector<CaptureDeviceInfo> platform_devices();
+std::unique_ptr<CaptureBackend> platform_capture(const CaptureDeviceInfo & dev);
+
 } // namespace detail
 } // namespace audio
