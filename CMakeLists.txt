@@ -19,9 +19,6 @@ endif()
 set(VK_CANVAS_DIR   "${_wui_vkc}"  CACHE PATH "src_VulkanCanvas checkout (submodule first_party/src_VulkanCanvas)")
 set(FONT_ENGINE_DIR "${_wui_font}" CACHE PATH "src_VulkanFontEngine checkout (bundled by the canvas submodule)")
 set(VKC_DIR         "${MINERVARR_ROOT}/src_VulkanCompute"        CACHE PATH "src_VulkanCompute checkout (shared, optional)")
-# Host tool that bakes the minimum readable text size: test_VulkanFontEngine/tools/min_text_size (developer repo of the
-# font engine; its freetype submodule must be initialised).
-set(FONT_ENGINE_TEST_DIR "${MINERVARR_ROOT}/test_VulkanFontEngine" CACHE PATH "test_VulkanFontEngine checkout (min_text_size tool)")
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
